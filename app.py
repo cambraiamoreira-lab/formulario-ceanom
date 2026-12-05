@@ -22,6 +22,7 @@ EMAIL_CENTRO = ""
 
 LIMITE_LINK = 3500  # acima disso o texto não vai dentro do link
 BENCAO = "Que Deus o Criador Abençoe a todos os Seres de todos os Mundos"
+NOMES_TIPO = {"pessoa": "Pessoa", "animal": "Animal de estimação"}
 
 # ------------------------------------------------------------------
 # VISUAL: azul e verde, as cores do cabeçalho do formulário
@@ -51,6 +52,13 @@ ESTILO = """
 .banner .b2 { font-size: 1.4rem; margin: 0.2rem 0; }
 .banner .b3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.2rem; }
 .banner .b4 { font-size: 0.85rem; opacity: 0.92; line-height: 1.35; }
+
+.pergunta {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 1.2rem 0 0.6rem 0;
+    color: #1E6091;
+}
 
 .secao {
     font-size: 0.8rem;
@@ -154,8 +162,9 @@ def campo_data(rotulo, valor):
         return st.date_input(rotulo, value=valor)
 
 
-def montar_relatorio(d):
-    """Monta o relatório na mesma estrutura do formulário original."""
+def montar_relatorio(d, tipo):
+    """Monta o relatório na estrutura do formulário do centro."""
+    animal = tipo == "animal"
     via = d["via"]
     linhas = [
         "🔵 *CEANoM - Centro Espiritualista Arquitetos do Novo Mundo* 🟢",
@@ -164,29 +173,47 @@ def montar_relatorio(d):
         "",
         "Formulário de Atendimento",
         "",
-        "Atividade ANoM São Francisco de Assis - pets. Formulário a ser preenchido.",
-        "(X ) Autorizo a leitura dos dados pelos médiuns conforme Lei 13.709 (LGPD).",
-        "Para animais de estimação, preencha TODOS OS DADOS, na ordem solicitada,",
+    ]
+    if animal:
+        linhas += [
+            "Atividade ANoM São Francisco de Assis - pets. Formulário a ser preenchido.",
+            "(X ) Autorizo a leitura dos dados pelos médiuns conforme Lei 13.709 (LGPD).",
+            "Para animais de estimação, preencha TODOS OS DADOS, na ordem solicitada,",
+        ]
+    else:
+        linhas += [
+            "Atividade ANoM São Francisco de Assis. Formulário a ser preenchido.",
+            "(X ) Autorizo a leitura dos dados pelos médiuns conforme Lei 13.709 (LGPD).",
+            "Preencha TODOS OS DADOS, na ordem solicitada,",
+        ]
+    linhas += [
         "NÃO MEXER NA ESTRUTURA DO RELATÓRIO:",
         f"{marca(d['a_distancia'])} Atividade ANoM São Francisco de Assis à distância. "
         f"Data da solicitação: {d['data']}",
-        f"{marca(d['canino'])} canino {marca(d['felino'])} felino "
-        f"{marca(d['outro'])} outro, qual espécie? {d['outra_especie']}",
-        f"Nome completo do Responsável: {d['responsavel']}",
-        f"Nome completo do animal: {d['animal']}",
+    ]
+    if animal:
+        linhas.append(
+            f"{marca(d['canino'])} canino {marca(d['felino'])} felino "
+            f"{marca(d['outro'])} outro, qual espécie? {d['outra_especie']}"
+        )
+    linhas.append(f"Nome completo do Responsável: {d['responsavel']}")
+    if animal:
+        linhas.append(f"Nome completo do animal: {d['animal']}")
+    linhas += [
         f"Data de Nascimento: {d['nascimento']}  Idade: {d['idade']}",
         f"Endereço: {marca(via == 'Rua')} Rua {marca(via == 'Avenida')} Avenida "
         f"Número: {d['numero']} Apartamento número: {d['apto']}",
         f"Bairro: {d['bairro']} Cidade: {d['cidade']}  Estado: {d['estado']}  "
         f"País: {d['pais']}",
-        "Se hospitalizado(a) informar – Nome do Hospital/Clínica Veterinária: "
-        f"{d['hospital']}",
+        "Se hospitalizado(a) informar – Nome do Hospital/Clínica"
+        f"{' Veterinária' if animal else ''}: {d['hospital']}",
         f"Cidade: {d['h_cidade']} Estado: {d['h_estado']} País: {d['h_pais']} "
         f"Caso houver: Quarto: {d['quarto']} Leito: {d['leito']}",
         "Especifique claramente o motivo do pedido - explique:",
         d["motivo"],
         "",
-        "Laudo ou opinião médica veterinária, é importante o diagnóstico caso tenhas:",
+        "Laudo ou opinião médica"
+        f"{' veterinária' if animal else ''}, é importante o diagnóstico caso tenhas:",
         d["laudo"],
         "",
         "Exames realizados:",
@@ -202,25 +229,23 @@ def montar_relatorio(d):
     return "\n".join(linha.rstrip() for linha in linhas)
 
 
-def validar(d):
+def validar(d, tipo):
     """Devolve a lista do que falta preencher (vazia se estiver tudo certo)."""
     faltas = []
     if not d["a_distancia"]:
         faltas.append("Marque: Atividade ANoM São Francisco de Assis à distância")
-    marcadas = [d["canino"], d["felino"], d["outro"]]
-    if sum(marcadas) > 1:
-        faltas.append("Marque apenas uma espécie (canino, felino ou outro)")
-    if d["outra_especie"] and not d["outro"]:
-        faltas.append("Marque 'outro' para informar a espécie")
-    if d["outro"] and not d["outra_especie"]:
-        faltas.append("Se outro, qual espécie?")
-    # Atendimento para pessoa: os campos de animal ficam em branco.
-    # Atendimento para animal: espécie e nome precisam vir juntos.
-    if any(marcadas) or d["animal"] or d["outra_especie"]:
-        if not any(marcadas):
-            faltas.append("Atendimento para animal: marque canino, felino ou outro")
+    if tipo == "animal":
+        marcadas = [d["canino"], d["felino"], d["outro"]]
+        if sum(marcadas) == 0:
+            faltas.append("Marque canino, felino ou outro")
+        if sum(marcadas) > 1:
+            faltas.append("Marque apenas uma espécie (canino, felino ou outro)")
+        if d["outro"] and not d["outra_especie"]:
+            faltas.append("Se outro, qual espécie?")
+        if d["outra_especie"] and not d["outro"]:
+            faltas.append("Marque 'outro' para informar a espécie")
         if not d["animal"]:
-            faltas.append("Atendimento para animal: Nome completo do animal")
+            faltas.append("Nome completo do animal")
     if not d["responsavel"]:
         faltas.append("Nome completo do Responsável")
     if not (d["nascimento"] or d["idade"]):
@@ -245,122 +270,101 @@ def validar(d):
     return faltas
 
 
-# ------------------------------------------------------------------
-# ENTRADA: boas-vindas e autorização
-# ------------------------------------------------------------------
-st.markdown(
-    '<div class="banner">'
-    '<div class="b1">🔵 CEANoM - Centro Espiritualista Arquitetos do Novo Mundo 🟢</div>'
-    '<div class="b2">⚪✨🐾</div>'
-    '<div class="b3">Formulário de Atendimento</div>'
-    '<div class="b4">Atividade ANoM São Francisco de Assis - pets. '
-    "Formulário a ser preenchido.</div>"
-    "</div>",
-    unsafe_allow_html=True,
-)
+def formulario(tipo):
+    """Mostra o formulário do tipo escolhido. Devolve (enviado, dados)."""
+    animal = tipo == "animal"
+    with st.form(f"atendimento_{tipo}"):
+        st.markdown('<div class="secao">Atendimento</div>', unsafe_allow_html=True)
+        a_distancia = st.checkbox(
+            "Atividade ANoM São Francisco de Assis à distância", value=True
+        )
+        data_sol = campo_data("Data da solicitação", hoje_brasil())
 
-st.info(
-    "Para animais de estimação, preencha TODOS OS DADOS, na ordem solicitada. "
-    "NÃO MEXER NA ESTRUTURA DO RELATÓRIO."
-)
-st.caption(
-    "Este formulário não grava as informações em nenhum banco de dados. "
-    "Elas só seguem para o centro quando você envia o relatório no final."
-)
+        e_canino = e_felino = e_outro = False
+        outra_especie = ""
+        nome_animal = ""
+        if animal:
+            st.markdown('<div class="secao">Animal</div>', unsafe_allow_html=True)
+            s1, s2, s3 = st.columns(3)
+            with s1:
+                e_canino = st.checkbox("canino")
+            with s2:
+                e_felino = st.checkbox("felino")
+            with s3:
+                e_outro = st.checkbox("outro")
+            outra_especie = st.text_input("outro, qual espécie?")
+        else:
+            st.markdown('<div class="secao">Identificação</div>', unsafe_allow_html=True)
+        responsavel = st.text_input("Nome completo do Responsável")
+        if animal:
+            nome_animal = st.text_input("Nome completo do animal")
+        n1, n2 = st.columns(2)
+        with n1:
+            nascimento = st.text_input("Data de Nascimento", placeholder="dd/mm/aaaa")
+        with n2:
+            idade = st.text_input("Idade", placeholder="ex.: 3 anos")
 
-aceite = st.checkbox(
-    "Autorizo a leitura dos dados pelos médiuns conforme Lei 13.709 (LGPD)."
-)
-if not aceite:
-    st.warning("Marque a autorização acima para continuar.")
-    st.stop()
+        st.markdown('<div class="secao">Endereço</div>', unsafe_allow_html=True)
+        via = st.radio(
+            "Rua ou Avenida", ["Rua", "Avenida"], horizontal=True, index=None
+        )
+        e1, e2 = st.columns(2)
+        with e1:
+            numero = st.text_input("Número")
+        with e2:
+            apto = st.text_input("Apartamento número")
+        bairro = st.text_input("Bairro")
+        cidade = st.text_input("Cidade")
+        e3, e4 = st.columns(2)
+        with e3:
+            estado = st.text_input("Estado")
+        with e4:
+            pais = st.text_input("País", value="Brasil")
 
-# ------------------------------------------------------------------
-# DESENVOLVIMENTO: o formulário, na ordem do original
-# ------------------------------------------------------------------
-with st.form("atendimento"):
-    st.markdown('<div class="secao">Atendimento</div>', unsafe_allow_html=True)
-    a_distancia = st.checkbox(
-        "Atividade ANoM São Francisco de Assis à distância", value=True
-    )
-    data_sol = campo_data("Data da solicitação", hoje_brasil())
+        st.markdown(
+            '<div class="secao">Se hospitalizado(a), informar</div>',
+            unsafe_allow_html=True,
+        )
+        hospital = st.text_input(
+            "Nome do Hospital/Clínica Veterinária" if animal else "Nome do Hospital/Clínica"
+        )
+        h_cidade = st.text_input("Cidade ", key="h_cidade")
+        h1, h2 = st.columns(2)
+        with h1:
+            h_estado = st.text_input("Estado ", key="h_estado")
+        with h2:
+            h_pais = st.text_input("País ", key="h_pais")
+        st.caption("Caso houver:")
+        q1, q2 = st.columns(2)
+        with q1:
+            quarto = st.text_input("Quarto")
+        with q2:
+            leito = st.text_input("Leito")
 
-    st.markdown('<div class="secao">Animal</div>', unsafe_allow_html=True)
-    st.caption(
-        "Se o atendimento for para uma pessoa, deixe os campos de animal em branco."
-    )
-    s1, s2, s3 = st.columns(3)
-    with s1:
-        e_canino = st.checkbox("canino")
-    with s2:
-        e_felino = st.checkbox("felino")
-    with s3:
-        e_outro = st.checkbox("outro")
-    outra_especie = st.text_input("outro, qual espécie?")
-    responsavel = st.text_input("Nome completo do Responsável")
-    animal = st.text_input("Nome completo do animal")
-    n1, n2 = st.columns(2)
-    with n1:
-        nascimento = st.text_input("Data de Nascimento", placeholder="dd/mm/aaaa")
-    with n2:
-        idade = st.text_input("Idade", placeholder="ex.: 3 anos")
+        st.markdown(
+            '<div class="secao">Motivo e documentos</div>', unsafe_allow_html=True
+        )
+        motivo = st.text_area(
+            "Especifique claramente o motivo do pedido - explique", height=150
+        )
+        laudo = st.text_area(
+            "Laudo ou opinião médica veterinária, é importante o diagnóstico caso tenhas"
+            if animal
+            else "Laudo ou opinião médica, é importante o diagnóstico caso tenhas",
+            height=120,
+        )
+        exames = st.text_area("Exames realizados", height=100)
 
-    st.markdown('<div class="secao">Endereço</div>', unsafe_allow_html=True)
-    via = st.radio("Rua ou Avenida", ["Rua", "Avenida"], horizontal=True, index=None)
-    e1, e2 = st.columns(2)
-    with e1:
-        numero = st.text_input("Número")
-    with e2:
-        apto = st.text_input("Apartamento número")
-    bairro = st.text_input("Bairro")
-    cidade = st.text_input("Cidade")
-    e3, e4 = st.columns(2)
-    with e3:
-        estado = st.text_input("Estado")
-    with e4:
-        pais = st.text_input("País", value="Brasil")
+        st.markdown('<div class="secao">Solicitante</div>', unsafe_allow_html=True)
+        solicitante = st.text_input("Solicitante (nome)")
+        email = st.text_input("E-mail para contato")
+        telefone = st.text_input(
+            "Número para contato com código de área; convencional/celular whatsapp",
+            placeholder="ex.: +55 11 91234-5678",
+        )
 
-    st.markdown(
-        '<div class="secao">Se hospitalizado(a), informar</div>',
-        unsafe_allow_html=True,
-    )
-    hospital = st.text_input("Nome do Hospital/Clínica Veterinária")
-    h_cidade = st.text_input("Cidade ", key="h_cidade")
-    h1, h2 = st.columns(2)
-    with h1:
-        h_estado = st.text_input("Estado ", key="h_estado")
-    with h2:
-        h_pais = st.text_input("País ", key="h_pais")
-    st.caption("Caso houver:")
-    q1, q2 = st.columns(2)
-    with q1:
-        quarto = st.text_input("Quarto")
-    with q2:
-        leito = st.text_input("Leito")
+        enviado = botao_largo(st.form_submit_button, "Gerar relatório", type="primary")
 
-    st.markdown('<div class="secao">Motivo e documentos</div>', unsafe_allow_html=True)
-    motivo = st.text_area(
-        "Especifique claramente o motivo do pedido - explique", height=150
-    )
-    laudo = st.text_area(
-        "Laudo ou opinião médica veterinária, é importante o diagnóstico caso tenhas",
-        height=120,
-    )
-    exames = st.text_area("Exames realizados", height=100)
-
-    st.markdown('<div class="secao">Solicitante</div>', unsafe_allow_html=True)
-    solicitante = st.text_input("Solicitante (nome)")
-    email = st.text_input("E-mail para contato")
-    telefone = st.text_input(
-        "Número para contato com código de área; convencional/celular whatsapp",
-        placeholder="ex.: +55 11 91234-5678",
-    )
-
-    enviado = botao_largo(
-        st.form_submit_button, "Gerar relatório", type="primary"
-    )
-
-if enviado:
     dados = {
         "a_distancia": a_distancia,
         "data": data_sol.strftime("%d/%m/%Y"),
@@ -369,7 +373,7 @@ if enviado:
         "outro": e_outro,
         "outra_especie": outra_especie.strip(),
         "responsavel": responsavel.strip(),
-        "animal": animal.strip(),
+        "animal": nome_animal.strip(),
         "nascimento": nascimento.strip(),
         "idade": idade.strip(),
         "via": via,
@@ -392,12 +396,75 @@ if enviado:
         "email": email.strip(),
         "telefone": telefone.strip(),
     }
-    faltas = validar(dados)
+    return enviado, dados
+
+
+# ------------------------------------------------------------------
+# ENTRADA: boas-vindas e autorização
+# ------------------------------------------------------------------
+st.markdown(
+    '<div class="banner">'
+    '<div class="b1">🔵 CEANoM - Centro Espiritualista Arquitetos do Novo Mundo 🟢</div>'
+    '<div class="b2">⚪✨🐾</div>'
+    '<div class="b3">Formulário de Atendimento</div>'
+    '<div class="b4">Atividade ANoM São Francisco de Assis. '
+    "Formulário a ser preenchido.</div>"
+    "</div>",
+    unsafe_allow_html=True,
+)
+
+st.caption(
+    "Este formulário não grava as informações em nenhum banco de dados. "
+    "Elas só seguem para o centro quando você envia o relatório no final."
+)
+
+aceite = st.checkbox(
+    "Autorizo a leitura dos dados pelos médiuns conforme Lei 13.709 (LGPD)."
+)
+if not aceite:
+    st.warning("Marque a autorização acima para continuar.")
+    st.stop()
+
+# ------------------------------------------------------------------
+# ESCOLHA: pessoa ou animal de estimação
+# ------------------------------------------------------------------
+tipo = st.session_state.get("tipo")
+if tipo is None:
+    st.markdown('<div class="pergunta">O atendimento é para:</div>', unsafe_allow_html=True)
+    b1, b2 = st.columns(2)
+    with b1:
+        if botao_largo(st.button, "🧑 Pessoa", type="primary", key="btn_pessoa"):
+            st.session_state["tipo"] = "pessoa"
+            st.rerun()
+    with b2:
+        if botao_largo(
+            st.button, "🐾 Animal de estimação", type="primary", key="btn_animal"
+        ):
+            st.session_state["tipo"] = "animal"
+            st.rerun()
+    st.stop()
+
+t1, t2 = st.columns([3, 2])
+with t1:
+    st.markdown(f"**Atendimento para: {NOMES_TIPO[tipo]}**")
+with t2:
+    if st.button("Trocar", key="trocar"):
+        st.session_state.pop("tipo", None)
+        st.session_state.pop("relatorio", None)
+        st.rerun()
+
+# ------------------------------------------------------------------
+# DESENVOLVIMENTO: o formulário do tipo escolhido
+# ------------------------------------------------------------------
+enviado, dados = formulario(tipo)
+
+if enviado:
+    faltas = validar(dados, tipo)
     if faltas:
         st.session_state.pop("relatorio", None)
         st.error("Falta preencher:\n\n" + "\n".join(f"- {f}" for f in faltas))
     else:
-        st.session_state["relatorio"] = montar_relatorio(dados)
+        st.session_state["relatorio"] = montar_relatorio(dados, tipo)
 
 # ------------------------------------------------------------------
 # SAÍDA: relatório pronto para enviar
@@ -459,6 +526,10 @@ if "relatorio" in st.session_state:
             "O relatório é longo para ir dentro do botão. Toque no ícone de copiar "
             "no canto do quadro acima, abra o WhatsApp ou o e-mail e cole o texto."
         )
+    st.caption(
+        "Se tiver fotos ou PDFs de laudos e exames, anexe na própria conversa "
+        "do WhatsApp ou no e-mail, junto com o relatório."
+    )
 
     st.markdown(f'<div class="bencao">{BENCAO}</div>', unsafe_allow_html=True)
 
