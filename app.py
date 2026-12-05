@@ -202,7 +202,7 @@ def montar_relatorio(d, tipo):
     linhas += [
         f"Data de Nascimento: {d['nascimento']}  Idade: {d['idade']}",
         f"Endereço: {marca(via == 'Rua')} Rua {marca(via == 'Avenida')} Avenida "
-        f"Número: {d['numero']} Apartamento número: {d['apto']}",
+        f"{d['logradouro']} Número: {d['numero']} Apartamento número: {d['apto']}",
         f"Bairro: {d['bairro']} Cidade: {d['cidade']}  Estado: {d['estado']}  "
         f"País: {d['pais']}",
         "Se hospitalizado(a) informar – Nome do Hospital/Clínica"
@@ -253,6 +253,7 @@ def validar(d, tipo):
     if not d["via"]:
         faltas.append("Endereço: marque Rua ou Avenida")
     for chave, nome in [
+        ("logradouro", "Nome da rua ou avenida"),
         ("numero", "Número do endereço"),
         ("bairro", "Bairro"),
         ("cidade", "Cidade"),
@@ -307,6 +308,9 @@ def formulario(tipo):
         st.markdown('<div class="secao">Endereço</div>', unsafe_allow_html=True)
         via = st.radio(
             "Rua ou Avenida", ["Rua", "Avenida"], horizontal=True, index=None
+        )
+        logradouro = st.text_input(
+            "Nome da rua ou avenida", placeholder="ex.: das Flores"
         )
         e1, e2 = st.columns(2)
         with e1:
@@ -377,6 +381,7 @@ def formulario(tipo):
         "nascimento": nascimento.strip(),
         "idade": idade.strip(),
         "via": via,
+        "logradouro": logradouro.strip(),
         "numero": numero.strip(),
         "apto": apto.strip(),
         "bairro": bairro.strip(),
