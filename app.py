@@ -146,6 +146,14 @@ def so_digitos(texto):
     return re.sub(r"\D", "", texto or "")
 
 
+def html(texto):
+    st.markdown(texto, unsafe_allow_html=True)
+
+
+def secao(titulo):
+    html(f'<div class="secao">{titulo}</div>')
+
+
 def botao_largo(funcao, *args, **kwargs):
     """Cria botão de largura total; se a versão não aceitar, usa o padrão."""
     for extra in ({"width": "stretch"}, {"use_container_width": True}, {}):
@@ -164,7 +172,7 @@ def campo_data(rotulo, valor):
 
 def campos_endereco():
     """Campos de endereço, iguais nos dois formulários."""
-    st.markdown('<div class="secao">Endereço</div>', unsafe_allow_html=True)
+    secao("Endereço")
     via = st.radio("Rua ou Avenida", ["Rua", "Avenida"], horizontal=True, index=None)
     logradouro = st.text_input("Nome da rua ou avenida", placeholder="ex.: das Flores")
     e1, e2 = st.columns(2)
@@ -222,13 +230,13 @@ def validar_contato(d):
 # ------------------------------------------------------------------
 def formulario_pessoa():
     with st.form("atendimento_pessoa"):
-        st.markdown('<div class="secao">Atendimento</div>', unsafe_allow_html=True)
+        secao("Atendimento")
         reiki = st.checkbox("Atividade Reiki à distância")
         data_reiki = campo_data("Data da solicitação (Reiki)", hoje_brasil())
         anom = st.checkbox("Atividade ANoM à distância")
         data_anom = campo_data("Data da solicitação (ANoM)", hoje_brasil())
 
-        st.markdown('<div class="secao">Identificação</div>', unsafe_allow_html=True)
+        secao("Identificação")
         assistido = st.text_input("Nome completo do (a) assistido (a)")
         n1, n2 = st.columns(2)
         with n1:
@@ -238,10 +246,7 @@ def formulario_pessoa():
 
         endereco = campos_endereco()
 
-        st.markdown(
-            '<div class="secao">Se hospitalizado(a), informar</div>',
-            unsafe_allow_html=True,
-        )
+        secao("Se hospitalizado(a), informar")
         hospital = st.text_input("Nome do Hospital")
         h_cidade = st.text_input("Cidade ", key="h_cidade")
         h1, h2 = st.columns(2)
@@ -255,7 +260,7 @@ def formulario_pessoa():
         with q2:
             leito = st.text_input("Leito")
 
-        st.markdown('<div class="secao">Motivo e documentos</div>', unsafe_allow_html=True)
+        secao("Motivo e documentos")
         motivo = st.text_area(
             "Especifique claramente o motivo do pedido - explique qual é a queixa e como é",
             height=150,
@@ -265,7 +270,7 @@ def formulario_pessoa():
             height=120,
         )
 
-        st.markdown('<div class="secao">Solicitante</div>', unsafe_allow_html=True)
+        secao("Solicitante")
         solicitante = st.text_input("Solicitante (grau de parentesco e nome completo)")
         email = st.text_input("E-mail para contato")
         telefone = st.text_input(
@@ -348,11 +353,11 @@ def relatorio_pessoa(d):
 
 
 # ------------------------------------------------------------------
-# FORMULÁRIO DE ANIMAL DE ESTIMAÇÃO
+# FORMULÁRIO DE ANIMAL DE ESTIMAÇÃO (igual ao anterior)
 # ------------------------------------------------------------------
 def formulario_animal():
     with st.form("atendimento_animal"):
-        st.markdown('<div class="secao">Animal</div>', unsafe_allow_html=True)
+        secao("Animal")
         s1, s2, s3 = st.columns(3)
         with s1:
             e_canino = st.checkbox("canino")
@@ -365,13 +370,13 @@ def formulario_animal():
             "outro, qual espécie?", placeholder="ex.: coelho, ave, tartaruga"
         )
 
-        st.markdown('<div class="secao">Atendimento</div>', unsafe_allow_html=True)
+        secao("Atendimento")
         a_distancia = st.checkbox(
             "Atividade ANoM São Francisco de Assis à distância", value=True
         )
         data_sol = campo_data("Data da solicitação", hoje_brasil())
 
-        st.markdown('<div class="secao">Identificação</div>', unsafe_allow_html=True)
+        secao("Identificação")
         responsavel = st.text_input("Nome completo do Responsável")
         nome_animal = st.text_input("Nome completo do animal")
         n1, n2 = st.columns(2)
@@ -382,10 +387,7 @@ def formulario_animal():
 
         endereco = campos_endereco()
 
-        st.markdown(
-            '<div class="secao">Se hospitalizado(a), informar</div>',
-            unsafe_allow_html=True,
-        )
+        secao("Se hospitalizado(a), informar")
         hospital = st.text_input("Nome do Hospital/Clínica Veterinária")
         h_cidade = st.text_input("Cidade ", key="h_cidade")
         h1, h2 = st.columns(2)
@@ -400,7 +402,7 @@ def formulario_animal():
         with q2:
             leito = st.text_input("Leito")
 
-        st.markdown('<div class="secao">Motivo e documentos</div>', unsafe_allow_html=True)
+        secao("Motivo e documentos")
         motivo = st.text_area(
             "Especifique claramente o motivo do pedido - explique", height=150
         )
@@ -410,7 +412,7 @@ def formulario_animal():
         )
         exames = st.text_area("Exames realizados", height=100)
 
-        st.markdown('<div class="secao">Solicitante</div>', unsafe_allow_html=True)
+        secao("Solicitante")
         solicitante = st.text_input("Solicitante (nome)")
         email = st.text_input("E-mail para contato")
         telefone = st.text_input(
@@ -554,4 +556,114 @@ if not aceite:
 # ------------------------------------------------------------------
 tipo = st.session_state.get("tipo")
 if tipo is None:
-    st.markdown('<div class="pergunta"
+    html('<div class="pergunta">O atendimento é para:</div>')
+    b1, b2 = st.columns(2)
+    with b1:
+        if botao_largo(st.button, "🧑 Pessoa", type="primary", key="btn_pessoa"):
+            st.session_state["tipo"] = "pessoa"
+            st.rerun()
+    with b2:
+        if botao_largo(
+            st.button, "🐾 Animal de estimação", type="primary", key="btn_animal"
+        ):
+            st.session_state["tipo"] = "animal"
+            st.rerun()
+    st.stop()
+
+t1, t2 = st.columns([3, 2])
+with t1:
+    st.markdown(f"**Atendimento para: {NOMES_TIPO[tipo]}**")
+with t2:
+    if st.button("Trocar", key="trocar"):
+        st.session_state.pop("tipo", None)
+        st.session_state.pop("relatorio", None)
+        st.rerun()
+
+# ------------------------------------------------------------------
+# DESENVOLVIMENTO: o formulário do tipo escolhido
+# ------------------------------------------------------------------
+if tipo == "pessoa":
+    enviado, dados = formulario_pessoa()
+else:
+    enviado, dados = formulario_animal()
+
+if enviado:
+    faltas = validar_pessoa(dados) if tipo == "pessoa" else validar_animal(dados)
+    if faltas:
+        st.session_state.pop("relatorio", None)
+        st.error("Falta preencher:\n\n" + "\n".join(f"- {f}" for f in faltas))
+    else:
+        st.session_state["relatorio"] = (
+            relatorio_pessoa(dados) if tipo == "pessoa" else relatorio_animal(dados)
+        )
+
+# ------------------------------------------------------------------
+# SAÍDA: relatório pronto para enviar
+# ------------------------------------------------------------------
+if "relatorio" in st.session_state:
+    texto = st.session_state["relatorio"]
+    st.success(
+        "Relatório pronto! O pedido só é registrado quando você enviar "
+        "ao centro por um dos botões abaixo."
+    )
+    st.markdown("**Confira o relatório:**")
+    try:
+        st.code(texto, language=None, wrap_lines=True)
+    except TypeError:
+        st.code(texto, language=None)
+    st.caption(
+        "Se mudar algo no formulário, toque de novo em Gerar relatório "
+        "antes de enviar."
+    )
+
+    numero_zap = so_digitos(WHATSAPP_CENTRO)
+    zap_com_texto = f"https://wa.me/{numero_zap}?text={quote(texto, safe='')}"
+    assunto = quote("Formulário de Atendimento - CEANoM", safe="")
+    mail_com_texto = (
+        f"mailto:{EMAIL_CENTRO}?subject={assunto}&body={quote(texto, safe='')}"
+    )
+    texto_no_link = True
+
+    if len(zap_com_texto) <= LIMITE_LINK:
+        link_zap = zap_com_texto
+    else:
+        texto_no_link = False
+        link_zap = f"https://wa.me/{numero_zap}" if numero_zap else None
+
+    if len(mail_com_texto) <= LIMITE_LINK:
+        link_email = mail_com_texto
+    else:
+        texto_no_link = False
+        link_email = f"mailto:{EMAIL_CENTRO}?subject={assunto}"
+
+    if link_zap:
+        botao_largo(st.link_button, "Enviar por WhatsApp", link_zap, type="primary")
+    botao_largo(st.link_button, "Enviar por e-mail", link_email)
+    botao_largo(
+        st.download_button,
+        "Baixar relatório (.txt)",
+        data=texto,
+        file_name="formulario-atendimento-ceanom.txt",
+        mime="text/plain",
+    )
+
+    if texto_no_link:
+        st.caption(
+            "Antes de enviar, confira se o texto aparece completo, até a última linha. "
+            "Se vier cortado, toque no ícone de copiar no quadro acima e cole na conversa."
+        )
+    else:
+        st.info(
+            "O relatório é longo para ir dentro do botão. Toque no ícone de copiar "
+            "no canto do quadro acima, abra o WhatsApp ou o e-mail e cole o texto."
+        )
+    st.caption(
+        "Se tiver fotos ou PDFs de laudos e exames, anexe na própria conversa "
+        "do WhatsApp ou no e-mail, junto com o relatório."
+    )
+
+    html(f'<div class="bencao">{BENCAO}</div>')
+
+    if st.button("Limpar tudo e começar de novo"):
+        st.session_state.clear()
+        st.rerun()
