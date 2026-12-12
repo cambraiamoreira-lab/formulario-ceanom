@@ -1,4 +1,6 @@
+import base64
 import re
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
@@ -41,16 +43,30 @@ ESTILO = """
 }
 
 .banner {
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(30, 96, 145, 0.18);
+    box-shadow: 0 2px 10px rgba(30, 96, 145, 0.12);
+}
+.banner .logo {
+    background: #FFFFFF;
+    text-align: center;
+    padding: 0.9rem 0 0.3rem 0;
+}
+.banner .logo img {
+    height: 130px;
+    max-width: 80%;
+    object-fit: contain;
+}
+.banner .texto {
     background: linear-gradient(135deg, #1E6091 0%, #2A9D8F 100%);
     color: #FFFFFF;
     text-align: center;
-    border-radius: 16px;
-    padding: 1.1rem 1rem;
-    margin-bottom: 1rem;
+    padding: 1rem 1rem 1.1rem 1rem;
 }
 .banner .b1 { font-size: 1rem; font-weight: 700; line-height: 1.35; }
 .banner .b2 { font-size: 1.4rem; margin: 0.2rem 0; }
-.banner .b3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.2rem; }
 .banner .b4 { font-size: 0.85rem; opacity: 0.92; line-height: 1.35; }
 
 .pergunta {
@@ -152,6 +168,25 @@ def html(texto):
 
 def secao(titulo):
     html(f'<div class="secao">{titulo}</div>')
+
+
+@st.cache_data(show_spinner=False)
+def logo_html():
+    """Logo do centro: arquivo logo-ceanom.png, na mesma pasta do app.py."""
+    try:
+        pasta = Path(__file__).resolve().parent
+    except NameError:
+        pasta = Path(".")
+    try:
+        dados = (pasta / "logo-ceanom.png").read_bytes()
+    except OSError:
+        return ""
+    b64 = base64.b64encode(dados).decode()
+    return (
+        '<div class="logo">'
+        f'<img src="data:image/png;base64,{b64}" alt="Logo do CEANoM">'
+        "</div>"
+    )
 
 
 def botao_largo(funcao, *args, **kwargs):
@@ -528,16 +563,17 @@ def relatorio_animal(d):
 # ------------------------------------------------------------------
 # ENTRADA: boas-vindas e autorização
 # ------------------------------------------------------------------
-st.markdown(
-    '<div class="banner">'
-    '<div class="b1">🔵 CEANoM - Centro Espiritualista Arquitetos do Novo Mundo 🟢</div>'
+corpo_banner = (
+    '<div class="texto">'
+    '<div class="b1">'
+    "🔵 CEANoM - Centro Espiritualista Arquitetos do Novo Mundo 🟢"
+    "</div>"
     '<div class="b2">⚪✨🐾</div>'
-    '<div class="b3">Formulário de Atendimento</div>'
     '<div class="b4">Atividade ANoM São Francisco de Assis. '
     "Formulário a ser preenchido.</div>"
-    "</div>",
-    unsafe_allow_html=True,
+    "</div>"
 )
+html('<div class="banner">' + logo_html() + corpo_banner + "</div>")
 
 st.caption(
     "Este formulário não grava as informações em nenhum banco de dados. "
